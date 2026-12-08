@@ -1,0 +1,31 @@
+<?php
+
+namespace Klsoft\Yii3CmsAdminBootstrap5\Presentation\Shared\Widget\FormPasswordInput;
+
+use Yiisoft\FormModel\FormModel;
+use Yiisoft\View\WebView;
+use Yiisoft\Widget\Widget;
+
+/** @api*/
+final class FormPasswordInput extends Widget
+{
+    public function __construct(
+        private readonly FormModel $form,
+        private readonly string $formPropertyName,
+        private readonly string $formPropertyLabel,
+        private readonly WebView $view,
+    ) {}
+
+    #[\Override]
+    public function render(): string
+    {
+        return $this->view->render(
+            __DIR__ . '/template.php',
+            [
+                'form' => $this->form,
+                'formPropertyName' => $this->formPropertyName,
+                'formPropertyLabel' => $this->formPropertyLabel,
+            ],
+        );
+    }
+}

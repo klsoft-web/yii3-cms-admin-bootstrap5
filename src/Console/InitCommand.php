@@ -19,15 +19,15 @@ use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
+use Yiisoft\Aliases\Aliases;
 use Yiisoft\Rbac\ManagerInterface;
-use Yiisoft\Rbac\Permission as RbacPermission;
 use Yiisoft\Rbac\Role;
 use Yiisoft\Security\PasswordHasher;
 use Yiisoft\Security\Random;
 use Yiisoft\Yii\Console\Application;
 use Yiisoft\Yii\Console\ExitCode;
 
-/** @api*/
+/** @api */
 #[AsCommand(
     name: 'init',
     description: 'Initialize the Yii3-CMS',
@@ -37,6 +37,7 @@ final class InitCommand extends Command
     private const ROLE_ADMIN = 'admin';
     private const USER_ADMIN = 'admin';
     private const EMAIL_ADMIN = 'admin@example.com';
+    private const COOKIE_ENCRYPTOR_KEY_LENGTH = 64;
 
     public function __construct(
         private readonly Application                $application,
@@ -45,7 +46,8 @@ final class InitCommand extends Command
         private readonly AuthRepositoryInterface    $authRepository,
         private readonly AuthKeyRepositoryInterface $authKeyRepository,
         private readonly EntityManagerInterface     $entityManager,
-        private readonly PasswordHasher             $passwordHasher
+        private readonly PasswordHasher             $passwordHasher,
+        private readonly Aliases                    $aliases
     ) {
         parent::__construct();
     }
@@ -53,19 +55,23 @@ final class InitCommand extends Command
     #[\Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $greetInput = new ArrayInput([
+        $createSchemaInput = new ArrayInput([
             'command' => 'doctrine:orm:schema-tool:create',
         ]);
-        $greetInput->setInteractive(false);
+        $createSchemaInput->setInteractive(false);
 
-        if ($this->application->doRun($greetInput, $output) === 0) {
+        if ($this->application->doRun($createSchemaInput, $output) === 0) {
+            $symfonyStyle = new SymfonyStyle($input, $output);
+            $this->setCookieEncryptorKey($this->aliases->get('@root/config/web/params.php'), $symfonyStyle);
+
             $this->manager->addRole(new Role(self::ROLE_ADMIN));
             foreach ($this->roleRepository->getGroupsOfPermissions() as $permissions) {
                 foreach ($permissions as $permission) {
                     if ($permission->getName() !== Permission::UPDATE_ONLY_YOUR_POSTS
                         && $permission->getName() !== Permission::UPDATE_ONLY_YOUR_PAGES
                         && $permission->getName() !== Permission::UPDATE_ONLY_YOUR_CATEGORIES
-                        && $permission->getName() !== Permission::UPDATE_ONLY_YOUR_NAVIGATIONS) {
+                        && $permission->getName() !== Permission::UPDATE_ONLY_YOUR_NAVIGATIONS
+                    ) {
                         $this->manager->addPermission($permission);
                         $this->manager->addChild(self::ROLE_ADMIN, $permission->getName());
                     }
@@ -83,7 +89,6 @@ final class InitCommand extends Command
             $userId = $user->getId();
             $this->manager->assign(self::ROLE_ADMIN, $userId);
 
-            $symfonyStyle = new SymfonyStyle($input, $output);
             $symfonyStyle->success('Yii3 CMS has been successfully initialized!');
             $symfonyStyle->text([
                 'You can use the following credentials to access the admin panel: /admin/pages',
@@ -125,5 +130,29 @@ final class InitCommand extends Command
         }
 
         return ExitCode::UNSPECIFIED_ERROR;
+    }
+
+    private function setCookieEncryptorKey(string $pathToFile, SymfonyStyle $symfonyStyle): void
+    {
+        if (file_exists($pathToFile)) {
+            $isEncryptorKeySet = false;
+            if (is_writable($pathToFile)) {
+                $key = Random::string(self::COOKIE_ENCRYPTOR_KEY_LENGTH);
+                $data = file_get_contents($pathToFile);
+                if ($data !== false) {
+                    $data = preg_replace('/(("|\')encryptorKey("|\')\s*=>\s*)(""|\'\')/', "\\1'$key'", $data);
+                    if ($data !== null) {
+                        $result = file_put_contents($pathToFile, $data);
+                        if ($result !== false) {
+                            $isEncryptorKeySet = true;
+                            $symfonyStyle->text("The 'encryptorKey' parameter has been set in the file: $pathToFile");
+                        }
+                    }
+                }
+            }
+            if (!$isEncryptorKeySet) {
+                $symfonyStyle->warning("Unable to write to the file: $pathToFile. Set the 'encryptorKey' parameter manually.");
+            }
+        }
     }
 }

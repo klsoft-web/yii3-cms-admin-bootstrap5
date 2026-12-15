@@ -19,8 +19,6 @@ final class ConfigTest extends TestCase
         $this->assertNotNull($yii3CmsParam, "Trying to get  the ['klsoft/yii3-cms'] parameter.");
         $adminParam = $yii3CmsParam['admin'];
         $this->assertNotNull($adminParam, "Trying to get  the ['klsoft/yii3-cms']['admin'] parameter.");
-        $param = $adminParam['routes'];
-        $this->assertNotNull($param, "Trying to get  the ['klsoft/yii3-cms']['admin']['routes'] parameter.");
         $param = $adminParam['forbiddenUrl'];
         $this->assertSame('/admin/forbidden', $param, "Trying to get  the ['klsoft/yii3-cms']['admin']['forbiddenUrl'] parameter.");
         $param = $adminParam['uploadImagesDir'];

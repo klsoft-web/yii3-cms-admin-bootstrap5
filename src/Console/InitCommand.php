@@ -3,7 +3,7 @@
 namespace Klsoft\Yii3CmsAdminBootstrap5\Console;
 
 use Klsoft\Yii3CmsAuthBootstrap5\Data\Auth\AuthKeyRepositoryInterface;
-use Klsoft\Yii3CmsAuthBootstrap5\Data\Auth\AuthRepositoryInterface;
+use Klsoft\Yii3CmsAuthBootstrap5\Domain\Auth\AuthManagerInterface;
 use Klsoft\Yii3CmsAdminBootstrap5\Data\Rbac\Permission;
 use Klsoft\Yii3CmsAdminBootstrap5\Data\Role\RoleRepositoryInterface;
 use DateTimeImmutable;
@@ -43,7 +43,7 @@ final class InitCommand extends Command
         private readonly Application                $application,
         private readonly ManagerInterface           $manager,
         private readonly RoleRepositoryInterface    $roleRepository,
-        private readonly AuthRepositoryInterface    $authRepository,
+        private readonly AuthManagerInterface       $authManager,
         private readonly AuthKeyRepositoryInterface $authKeyRepository,
         private readonly EntityManagerInterface     $entityManager,
         private readonly PasswordHasher             $passwordHasher,
@@ -67,7 +67,8 @@ final class InitCommand extends Command
             $this->manager->addRole(new Role(self::ROLE_ADMIN));
             foreach ($this->roleRepository->getGroupsOfPermissions() as $permissions) {
                 foreach ($permissions as $permission) {
-                    if ($permission->getName() !== Permission::UPDATE_ONLY_YOUR_POSTS
+                    if (
+                        $permission->getName() !== Permission::UPDATE_ONLY_YOUR_POSTS
                         && $permission->getName() !== Permission::UPDATE_ONLY_YOUR_PAGES
                         && $permission->getName() !== Permission::UPDATE_ONLY_YOUR_CATEGORIES
                         && $permission->getName() !== Permission::UPDATE_ONLY_YOUR_NAVIGATIONS
@@ -77,7 +78,7 @@ final class InitCommand extends Command
                     }
                 }
             }
-            $password = Random::string($this->authRepository->getMinPasswordLength());
+            $password = $this->authManager->generatePassword();
             $user = new User();
             $user->setName(self::USER_ADMIN);
             $user->setEmail(self::EMAIL_ADMIN);

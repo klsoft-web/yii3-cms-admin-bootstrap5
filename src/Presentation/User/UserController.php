@@ -3,7 +3,7 @@
 namespace Klsoft\Yii3CmsAdminBootstrap5\Presentation\User;
 
 use Klsoft\Yii3CmsAuthBootstrap5\Data\Auth\AuthKeyRepositoryInterface;
-use Klsoft\Yii3CmsAuthBootstrap5\Data\Auth\AuthRepositoryInterface;
+use Klsoft\Yii3CmsAuthBootstrap5\Domain\Auth\AuthManagerInterface;
 use Klsoft\Yii3CmsEntities\Data\Event\EntityChanged;
 use Klsoft\Yii3CmsAdminBootstrap5\Data\Messages\App;
 use Klsoft\Yii3CmsAdminBootstrap5\Data\Rbac\Permission as RbacPermission;
@@ -37,8 +37,8 @@ final class UserController
 {
     public function __construct(
         private readonly EntityManagerInterface       $entityManager,
-        private readonly UserRepositoryInterface $userRepository,
-        private readonly AuthRepositoryInterface      $authRepository,
+        private readonly UserRepositoryInterface      $userRepository,
+        private readonly AuthManagerInterface         $authManagerAuth,
         private readonly AuthKeyRepositoryInterface   $authKeyRepository,
         private readonly PasswordHasher               $passwordHasher,
         private readonly AuthManager                  $authManager,
@@ -99,7 +99,7 @@ final class UserController
     ): ResponseInterface {
         $form = new UserForm(
             $this->userRepository,
-            $this->authRepository,
+            $this->authManagerAuth,
             $this->translator,
         );
         try {
@@ -149,7 +149,10 @@ final class UserController
                     $form->name = $userWithRoles->user->getName();
                     $form->email = $userWithRoles->user->getEmail();
                     $form->password = $userWithRoles->user->getPasswordHash();
+                    $form->password_hash = $userWithRoles->user->getPasswordHash();
                     $form->status = $userWithRoles->user->getStatus()->value;
+                } else {
+                    $form->password = $this->authManagerAuth->generatePassword();
                 }
                 $form->roles = $userWithRoles->roles;
             }

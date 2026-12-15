@@ -2,7 +2,7 @@
 
 namespace Klsoft\Yii3CmsAdminBootstrap5\Presentation\User;
 
-use Klsoft\Yii3CmsAuthBootstrap5\Data\Auth\AuthRepositoryInterface;
+use Klsoft\Yii3CmsAuthBootstrap5\Domain\Auth\AuthManagerInterface;
 use Klsoft\Yii3CmsAdminBootstrap5\Data\Messages\App;
 use Klsoft\Yii3CmsAdminBootstrap5\Data\User\UserRepositoryInterface;
 use Klsoft\Yii3CmsEntities\Data\Entities\User;
@@ -23,8 +23,8 @@ final class UserForm extends FormModel
 {
     public function __construct(
         private readonly UserRepositoryInterface $userAdminRepository,
-        private readonly AuthRepositoryInterface      $authRepository,
-        private readonly TranslatorInterface          $translator
+        private readonly AuthManagerInterface    $authManager,
+        private readonly TranslatorInterface     $translator
     ) {}
 
     #[Safe]
@@ -48,6 +48,9 @@ final class UserForm extends FormModel
     #[Callback(method: 'validatePassword')]
     public string $password = '';
 
+    #[Safe]
+    public string $password_hash = '';
+
     #[Required]
     public string $status = UserStatus::Active->value;
 
@@ -60,8 +63,10 @@ final class UserForm extends FormModel
     {
         $result = new Result();
         $user = $this->userAdminRepository->findByName($this->name);
-        if ($user !== null
-            && $user->getId() !== $this->id) {
+        if (
+            $user !== null
+            && $user->getId() !== $this->id
+        ) {
             $result->addError($this->translator->translate(
                 App::THE_RECORD_WITH_THE_FIELD_NAME_ALREADY_EXISTS,
                 ['field_name' => strtolower($this->translator->translate(App::NAME))]
@@ -75,8 +80,10 @@ final class UserForm extends FormModel
     {
         $result = new Result();
         $user = $this->userAdminRepository->findByEmail($this->email);
-        if ($user !== null
-            && $user->getId() !== $this->id) {
+        if (
+            $user !== null
+            && $user->getId() !== $this->id
+        ) {
             $result->addError($this->translator->translate(
                 App::THE_RECORD_WITH_THE_FIELD_NAME_ALREADY_EXISTS,
                 ['field_name' => strtolower($this->translator->translate(App::EMAIL))]
@@ -89,11 +96,10 @@ final class UserForm extends FormModel
     private function validatePassword(): Result
     {
         $result = new Result();
-        if (mb_strlen($this->password) < $this->authRepository->getMinPasswordLength()) {
-            $result->addError($this->translator->translate(
-                App::THE_PASSWORD_IS_SHORTER_THAN_THE_MINIMUM_REQUIRED_LENGTH,
-                ['length' => $this->authRepository->getMinPasswordLength()]
-            ));
+        if ($this->id === null || $this->password !== $this->password_hash) {
+            foreach ($this->authManager->validatePassword($this->password)->errors as $error) {
+                $result->addError($error);
+            }
         }
         return $result;
     }

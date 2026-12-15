@@ -38,7 +38,12 @@ $this->setTitle($translator->translate(App::EDITING_THE_USER));
 <?= Html::hiddenInput('id', $form->id) ?>
 <?= FormTextInput::widget([$form, 'name', App::NAME, true, false]) ?>
 <?= FormTextInput::widget([$form, 'email', App::EMAIL, true, false]) ?>
-<?= FormPasswordInput::widget([$form, 'password', App::PASSWORD]) ?>
+<?php if ($form->id === null): ?>
+    <?= FormTextInput::widget([$form, 'password', App::PASSWORD, true, false]) ?>
+<?php else: ?>
+    <?= FormPasswordInput::widget([$form, 'password', App::PASSWORD]) ?>
+<?php endif; ?>
+<?= Html::hiddenInput('password_hash', $form->password_hash) ?>
 <div class="mb-3">
     <label for="status" class="form-label"><?= $translator->translate(App::STATUS) ?></label>
     <?= Html::select('status')->addAttributes([

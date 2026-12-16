@@ -6,13 +6,23 @@ use Klsoft\Yii3CmsAuthBootstrap5\Authentication;
 use Klsoft\Yii3CmsAdminBootstrap5\Presentation;
 use Klsoft\Yii3CmsAdminBootstrap5\Presentation\Authz\ApiAuthorization;
 use Klsoft\Yii3Authz\Middleware\Authorization;
+use Yiisoft\Csrf\CsrfTokenMiddleware;
+use Yiisoft\ErrorHandler\Middleware\ErrorCatcher;
 use Yiisoft\Router\Group;
 use Yiisoft\Router\Route;
+use Yiisoft\Session\SessionMiddleware;
+use Yiisoft\Yii\Auth\Session\Login\Cookie\CookieLoginMiddleware;
 
 return [
     Group::create(prefix: '/admin')
-        ->middleware(Authentication::class)
-        ->middleware(Authorization::class)
+        ->prependMiddleware(
+            ErrorCatcher::class,
+            SessionMiddleware::class,
+            CookieLoginMiddleware::class,
+            CsrfTokenMiddleware::class,
+            Authentication::class,
+            Authorization::class
+        )
         ->routes(
             Route::get('/forbidden')
                 ->action(Presentation\Forbidden\Action::class)
@@ -95,8 +105,14 @@ return [
         ),
 
     Group::create(prefix: '/admin')
-        ->middleware(Authentication::class)
-        ->middleware(ApiAuthorization::class)
+        ->prependMiddleware(
+            ErrorCatcher::class,
+            SessionMiddleware::class,
+            CookieLoginMiddleware::class,
+            CsrfTokenMiddleware::class,
+            Authentication::class,
+            ApiAuthorization::class
+        )
         ->routes(
             Route::post('/posts')
                 ->action([Presentation\Post\PostController::class, 'delete'])

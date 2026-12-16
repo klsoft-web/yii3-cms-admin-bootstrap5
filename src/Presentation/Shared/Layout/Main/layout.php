@@ -51,7 +51,7 @@ $this->beginPage()
 <header>
     <nav class="navbar navbar-expand-md navbar-dark navbar-bg mb-4">
         <div class="container-fluid">
-            <a href="/" class="navbar-brand">Yii3-CMS</a>
+            <a href="/" class="navbar-brand">Yii3 CMS</a>
             <button
                 class="navbar-toggler"
                 type="button"
